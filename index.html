@@ -256,7 +256,7 @@ function parse(h){const d=new DOMParser().parseFromString(h||'','text/html');d.q
 function apply(d){if(!d)return;const m=parse(d.main);if(m&&m.tagName==='MAIN')$a('main').replaceWith(m);const f=parse(d.footer);if(f&&f.tagName==='FOOTER')$a('footer').replaceWith(f)}
 
 function boot(){
-document.querySelectorAll('img[data-p]').forEach(i=>i.src=P[i.dataset.p]);
+document.querySelectorAll('img[data-p]').forEach(i=>{i.decoding='async';i.src=P[i.dataset.p]});
 const B=[...document.querySelectorAll('[data-t]')];
 B.forEach(b=>b.onclick=()=>{B.forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!==b.dataset.t)});
 
@@ -385,10 +385,11 @@ function ser(){
  $a('.tabs',m).style.setProperty('--n',$$a('.tabs [data-t]',m).length);$a('.trio',m).style.setProperty('--n',$$a('.trio>figure',m).length);
  const ink=$a('.ink',m);if(ink)ink.removeAttribute('style');
  return{main:m.outerHTML,footer:f.outerHTML,rows}}
+async function login(){if(!API_URL)return;PW=sessionStorage.getItem('lpw')||'';for(;;){if(!PW)PW=await ask();let r;try{r=await api({action:'auth'})}catch{r={err:'net'}}if(r.ok){sessionStorage.setItem('lpw',PW);return}alert(r.err==='net'?'Tidak bisa terhubung ke backend (cek API_URL & deployment).':'Password salah.');PW='';sessionStorage.removeItem('lpw')}}
 async function admin(){
- if(API_URL){PW=sessionStorage.getItem('lpw')||'';for(;;){if(!PW)PW=await ask();let r;try{r=await api({action:'auth'})}catch{r={err:'net'}}if(r.ok){sessionStorage.setItem('lpw',PW);break}alert(r.err==='net'?'Tidak bisa terhubung ke backend (cek API_URL & deployment).':'Password salah.');PW='';sessionStorage.removeItem('lpw')}}
+ lib();
  document.body.classList.add('adm');const M=$a('main');
- $$a('img[data-p]').forEach(i=>i.src=P[i.dataset.p]);
+ $$a('img[data-p]').forEach(i=>{i.decoding='async';i.src=P[i.dataset.p]});
  const h=$a('h1');h.textContent=h.textContent.replace(/\s+/g,' ').trim();
  $$a('details').forEach(d=>d.open=true);
  const t0=document.createElement('div');t0.contentEditable='plaintext-only';const CE=t0.contentEditable==='plaintext-only'?'plaintext-only':'true';
@@ -458,8 +459,8 @@ async function admin(){
 (async function start(){
  const get=()=>API_URL?fetch(API_URL+'?action=get&t='+Date.now()).then(r=>r.json()).then(j=>{if(j.ok&&j.data){try{localStorage.setItem(CK,JSON.stringify(j.data))}catch{}return j.data}return null}).catch(()=>null):Promise.resolve(null);
  let c=null;try{c=JSON.parse(localStorage.getItem(CK))}catch{}
- try{if(ADMIN){const d=await get();apply(d||c);await admin()}
+ try{if(ADMIN){if(c)apply(c);document.body.classList.remove('wait');const gp=get();await login();const d=await Promise.race([gp,new Promise(x=>setTimeout(()=>x(null),5000))]);if(d&&(!c||d.main!==c.main))apply(d);await admin()}
  else if(c){apply(c);boot();get()}
- else{apply(await Promise.race([get(),new Promise(r=>setTimeout(r,3000))]));boot()}}
+ else{apply(await Promise.race([get(),new Promise(r=>setTimeout(r,1200))]));boot()}}
  finally{document.body.classList.remove('wait')}})();
 </script></body></html>
